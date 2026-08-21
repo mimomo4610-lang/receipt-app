@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Receipt Ledger Pro for Excel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #107c41; --primary-light: #eafaf1; --primary-dark: #0b582e;
+    --accent: #2563eb; --bg: #f8fafc; --card-bg: #ffffff;
+    --text-main: #0f172a; --text-muted: #64748b; --border: #e2e8f0;
+    --border-focus: #107c41; --radius-sm: 8px; --radius-md: 12px; --radius-lg: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, sans-serif;
+    background-color: var(--bg); color: var(--text-main);
+    padding: 20px 14px; min-height: 100vh; display: flex; justify-content: center;
+  }
+  .app-container {
+    width: 100%; max-width: 560px; background: var(--card-bg);
+    border-radius: var(--radius-lg); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.08);
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .header {
+    background: linear-gradient(135deg, #163824 0%, #0d2216 100%);
+    padding: 22px 18px; color: #ffffff;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+  .badge-tag { background: rgba(255, 255, 255, 0.15); padding: 3px 8px; border-radius: 12px; font-size: 11px; color: #4ade80; }
+  .header p { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  .content-body { padding: 18px; }
+  .card-section { background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 16px; }
+  .card-section summary { font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
+  .settings-grid { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .input-label { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; display: block; }
+  .input-row { display: flex; gap: 6px; }
+  input[type="text"], input[type="password"] {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px;
+  }
+  .btn-ghost { background: #ffffff; border: 1px solid var(--border); padding: 0 10px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .btn-save-key { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .status-badge { font-size: 11px; margin-top: 3px; color: var(--primary); display: none; }
+  .upload-box {
+    border: 2px dashed #cbd5e1; border-radius: var(--radius-md); padding: 22px 14px;
+    text-align: center; background: #ffffff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .upload-box:hover { border-color: var(--primary); background: var(--primary-light); }
+  .upload-icon { width: 40px; height: 40px; background: var(--primary-light); color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .upload-title { font-size: 14px; font-weight: 600; }
+  .upload-sub { font-size: 11px; color: var(--text-muted); }
+  input[type="file"] { display: none; }
+  .preview-wrapper { margin-top: 12px; display: none; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); }
+  .preview-wrapper img { width: 100%; max-height: 220px; object-fit: contain; display: block; background: #1e293b; }
+  .btn-primary-action {
+    width: 100%; margin-top: 14px; padding: 13px; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: #fff; border: none; border-radius: var(--radius-md); font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary-action:disabled { background: #cbd5e1; cursor: not-allowed; }
+  .loader-state { display: none; text-align: center; padding: 14px; color: var(--text-muted); font-size: 12px; }
+  .spinner { width: 22px; height: 22px; border: 3px solid #e2e8f0; border-top: 3px solid var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 6px; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  .error-card { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px; border-radius: var(--radius-sm); font-size: 12px; margin-top: 12px; line-height: 1.5; white-space: pre-line; }
+  .result-section { display: none; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+  .meta-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .table-container { border: 1px solid var(--border); border-radius: var(--radius-md); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 480px; }
+  th { background: #f8fafc; color: var(--text-muted); font-size: 10px; padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr.excluded { background: #f8fafc; color: #94a3b8; }
+  .checkbox-custom input { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
+  .item-name-input { width: 100%; border: 1px solid transparent; background: transparent; font-size: 12px; padding: 3px; color: inherit; }
+  .item-name-input:focus { background: #fff; border-color: var(--border-focus); outline: none; }
+  .cat-select, .tax-select { font-size: 11px; padding: 4px; border-radius: 4px; border: 1px solid var(--border); background: #fff; }
+  .cat-select { width: 100%; }
+  .tax-select { width: 100%; }
+  .price-input { width: 100%; text-align: right; border: 1px solid transparent; background: transparent; font-size: 12px; font-weight: 600; color: inherit; padding: 3px; }
+  .price-input:focus { background: #fff; border-color: var(--border-focus); outline: none; }
+  
+  .summary-banner {
+    background: linear-gradient(135deg, #107c41 0%, #0b582e 100%); color: #fff;
+    border-radius: var(--radius-md); padding: 14px 16px; margin-top: 12px;
+  }
+  .summary-main-row { display: flex; justify-content: space-between; align-items: center; }
+  .summary-amount { font-size: 20px; font-weight: 800; }
+  .tax-breakdown {
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 11px; display: flex; gap: 16px; opacity: 0.9;
+  }
+
+  .export-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn-export-excel { background: #107c41; color: #fff; border: none; padding: 11px; border-radius: var(--radius-md); font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-export-excel:hover { background: #0b582e; }
+  .btn-export-text { background: #334155; color: #fff; border: none; padding: 11px; border-radius: var(--radius-md); font-size: 12px; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header class="header">
+    <h1>📗 Receipt Ledger <span class="badge-tag">Excel Pro</span></h1>
+    <p>Excel直接貼り付け・軽減税率(8%/10%)自動判別システム</p>
+  </header>
+
+  <div class="content-body">
+    <details class="card-section">
+      <summary>⚙️ 設定・APIキー管理</summary>
+      <div class="settings-grid">
+        <div>
+          <label class="input-label">Gemini API Key</label>
+          <div class="input-row">
+            <input type="password" id="apiKey" placeholder="AIzaSy...から始まるキー">
+            <button class="btn-ghost" type="button" onclick="toggleKeyVisibility()" id="btnToggleKey">👁</button>
+            <button class="btn-ghost btn-save-key" type="button" onclick="saveApiKey()">保存</button>
+          </div>
+          <div id="apiKeyStatus" class="status-badge"></div>
+        </div>
+        <div>
+          <label class="input-label">事業品目の基準（自動判別キーワード）</label>
+          <input type="text" id="businessHint" value="製菓材料、食品、洋酒、包装資材、文具資材、消耗品" placeholder="例: 製菓材料、包装材">
+        </div>
+      </div>
+    </details>
+
+    <label for="cameraInput" class="upload-box">
+      <div class="upload-icon">📷</div>
+      <div class="upload-title">レシートを撮影 / 画像を選択</div>
+      <div class="upload-sub">タップしてカメラまたは写真を開く</div>
+    </label>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="handleImage(event)">
+
+    <div class="preview-wrapper" id="previewWrapper">
+      <img id="preview" alt="レシートプレビュー">
+    </div>
+
+    <button class="btn-primary-action" id="runBtn" onclick="analyzeReceipt()" disabled>
+      ✨ レシート解析＆自動仕訳を開始
+    </button>
+
+    <div class="loader-state" id="loading">
+      <div class="spinner"></div>
+      <div>AIが税率(8%/10%)と品目を解析しています...</div>
+    </div>
+
+    <div id="errorBox" class="error-card"></div>
+
+    <section class="result-section" id="resultArea">
+      <div class="meta-inputs">
+        <div>
+          <label class="input-label">購入日付</label>
+          <input type="text" id="receiptDate" placeholder="YYYY/MM/DD">
+        </div>
+        <div>
+          <label class="input-label">店名・購入先</label>
+          <input type="text" id="receiptStore" placeholder="店舗名">
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 28px; text-align: center;">事業</th>
+              <th>品目名</th>
+              <th style="width: 85px;">勘定科目</th>
+              <th style="width: 65px;">税率</th>
+              <th style="width: 65px; text-align: right;">金額(税込)</th>
+            </tr>
+          </thead>
+          <tbody id="itemsTable"></tbody>
+        </table>
+      </div>
+
+      <div class="summary-banner">
+        <div class="summary-main-row">
+          <div style="font-size: 11px; opacity: 0.9;">事業仕入れ合計（税込）</div>
+          <div class="summary-amount" id="totalBox">¥0</div>
+        </div>
+        <div class="tax-breakdown">
+          <div>軽減税率 8% 対象: <b id="total8">¥0</b></div>
+          <div>標準税率 10% 対象: <b id="total10">¥0</b></div>
+        </div>
+      </div>
+
+      <div class="export-grid">
+        <button class="btn-export-excel" onclick="copyForExcel()">📗 Excel用にコピー</button>
+        <button class="btn-export-text" onclick="copyAsPlainText()">📋 テキスト</button>
+      </div>
+      <div style="font-size: 11px; color: #64748b; text-align: center; margin-top: 8px;">
+        ※「Excel用にコピー」後、ExcelのA列セルを選んで Ctrl+V (Cmd+V) で貼り付けられます。
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+let base64Image = "";
+let parsedItems = [];
+
+window.onload = function() {
+  const savedKey = localStorage.getItem("gemini_receipt_api_key");
+  const statusEl = document.getElementById("apiKeyStatus");
+  if (savedKey) {
+    document.getElementById("apiKey").value = savedKey;
+    statusEl.innerText = "✓ 保存済みのAPIキーを読み込みました";
+    statusEl.style.display = "block";
+  }
+};
+
+function saveApiKey() {
+  const keyInput = document.getElementById("apiKey");
+  const val = keyInput.value.trim();
+  const statusEl = document.getElementById("apiKeyStatus");
+  if (!val) {
+    localStorage.removeItem("gemini_receipt_api_key");
+    statusEl.innerText = "APIキーを削除しました";
+    statusEl.style.color = "#94a3b8";
+    statusEl.style.display = "block";
+    return;
+  }
+  localStorage.setItem("gemini_receipt_api_key", val);
+  keyInput.value = val;
+  statusEl.innerText = "✓ APIキーを保存しました";
+  statusEl.style.color = "var(--primary)";
+  statusEl.style.display = "block";
+}
+
+function toggleKeyVisibility() {
+  const keyInput = document.getElementById("apiKey");
+  const btn = document.getElementById("btnToggleKey");
+  keyInput.type = keyInput.type === "password" ? "text" : "password";
+  btn.innerText = keyInput.type === "password" ? "👁" : "🔒";
+}
+
+function handleImage(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement("canvas");
+      let width = img.width; let height = img.height; const maxSide = 1200;
+      if (width > maxSide || height > maxSide) {
+        if (width > height) { height = Math.round((height * maxSide) / width); width = maxSide; }
+        else { width = Math.round((width * maxSide) / height); height = maxSide; }
+      }
+      canvas.width = width; canvas.height = height;
+      canvas.getContext("2ddrawImage(img, 0, 0, width, height);
+      const compressed = canvas.toDataURL("image/jpeg", 0.82);
+      base64Image = compressed.split(',')[1];
+      document.getElementById("preview").src = compressed;
+      document.getElementById("previewWrapper").style.display = "block";
+      document.getElementById("runBtn").disabled = false;
+      document.getElementById("errorBox").style.display = "none";
+    };
+    img.src = event.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function getAvailableModels(apiKey) {
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + apiKey);
+    const data = await res.json();
+    if (data.models && Array.isArray(data.models)) {
+      return data.models.filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes("generateContent")).map(m => m.name.replace(/^models\//, ""));
+    }
+  } catch (e) { console.warn(e); }
+  return [];
+}
+
+async function analyzeReceipt() {
+  const apiKey = document.getElementById("apiKey").value.trim();
+  const errorBox = document.getElementById("errorBox");
+  errorBox.style.display = "none";
+
+  if (!apiKey) {
+    showError("⚠️ APIキーが未設定です。\n画面上部の「⚙️ 設定・APIキー管理」を開き、Google AI Studioで取得したAPIキーを入力して「保存」を押してください。");
+    return;
+  }
+  localStorage.setItem("gemini_receipt_api_key", apiKey);
+
+  if (!base64Image) {
+    showError("⚠️ レシート画像が選択されていません。\n「レシートを撮影 / 画像を選択」から画像を読み込んでください。");
+    return;
+  }
+
+  const hint = document.getElementById("businessHint").value;
+  document.getElementById("loading").style.display = "block";
+  document.getElementById("runBtn").disabled = true;
+  document.getElementById("resultArea").style.display = "none";
+
+  const promptText = "あなたは経理専門家です。レシート画像を解析してください。事業基準:「" + hint + "」\n【処理ルール】\n1. レシート内の全品目を抽出し、「事業用」か「私用」か判別。\n2. 勘定科目は「仕入高」「消耗品費」「雑費」「対象外」のいずれか。\n3. 日本の消費税率を判別し、taxRateに「8%」(食品・飲料・製菓材料等の軽減税率) または 「10%」(酒類・包材・日用品・資材・標準税率) を割り当ててください。※酒類や容器・リボンは10%です。\n必ず以下のJSON形式のみ出力してください:\n{\"date\":\"YYYY/MM/DD\",\"store\":\"店名\",\"items\":[{\"name\":\"品目名\",\"price\":000,\"isBusiness\":true,\"category\":\"仕入高\",\"taxRate\":\"8%\"}]}";
+
+  const payload = {
+    contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: "image/jpeg", data: base64Image } }] }],
+    generationConfig: { response_mime_type: "application/json" }
+  };
+
+  try {
+    let models = await getAvailableModels(apiKey);
+    models = models.length > 0 ? models.sort((a,b) => a.includes("flash") ? -1 : 1) : ["gemini-2.0-flash", "gemini-1.5-flash"];
+    let successData = null;
+    let lastApiError = null;
+
+    for (const model of models) {
+      try {
+        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        
+        if (data.error) {
+          lastApiError = data.error;
+          if (data.error.code === 400 || data.error.message.toLowerCase().includes("api key")) {
+            throw new Error("API_KEY_INVALID");
+          }
+          if (data.error.code === 429 || data.error.message.toLowerCase().includes("quota")) {
+            throw new Error("QUOTA_EXCEEDED");
+          }
+          throw new Error(data.error.message);
+        }
+
+        if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+          throw new Error("EMPTY_RESPONSE");
+        }
+
+        let raw = data.candidates[0].content.parts[0].text.replace(/```json/g, "").replace(/```/g, "").trim();
+        successData = JSON.parse(raw);
+        break;
+      } catch (err) {
+        if (err.message === "API_KEY_INVALID" || err.message === "QUOTA_EXCEEDED") throw err;
+        lastApiError = err;
+      }
+    }
+
+    if (successData) {
+      renderEditableResult(successData);
+    } else {
+      throw lastApiError || new Error("UNKNOWN_ERROR");
+    }
+  } catch (error) {
+    if (error.message === "API_KEY_INVALID" || (error.message && error.message.toLowerCase().includes("api key"))) {
+      showError("❌ APIキーが無効または間違っています。\n\n【対処方法】\n1. Google AI Studio ( https://aistudio.google.com/app/apikey ) を開く\n2. キーを再発行または正確にコピーして「⚙️ 設定」に貼り付けてください。");
+    } else if (error.message === "QUOTA_EXCEEDED" || (error.message && error.message.toLowerCase().includes("quota"))) {
+      showError("⏳ Google APIの利用上限に達しました。\n少し時間を置いてから再度お試しいただくか、新しいAPIキーを作成してください。");
+    } else if (error.name === "TypeError" && error.message.includes("fetch")) {
+      showError("🌐 通信エラーが発生しました。\nインターネット接続を確認の上、再度お試しください。");
+    } else {
+      showError("⚠️ 解析に失敗しました。\nレシートがぼやけていないか確認の上、もう一度撮影してください。\n(詳細: " + error.message + ")");
+    }
+  } finally {
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("runBtn").disabled = false;
+  }
+}
+
+function showError(msg) {
+  const errorBox = document.getElementById("errorBox");
+  errorBox.innerText = msg;
+  errorBox.style.display = "block";
+}
+
+function renderEditableResult(data) {
+  document.getElementById("receiptDate").value = data.date || "";
+  document.getElementById("receiptStore").value = data.store || "";
+  parsedItems = (data.items || []).map((item, index) => ({
+    id: index,
+    name: item.name || "不明品目",
+    price: Number(item.price || 0),
+    isBusiness: Boolean(item.isBusiness),
+    category: item.category || (item.isBusiness ? "仕入高" : "対象外"),
+    taxRate: item.taxRate || (item.category === "仕入高" ? "8%" : "10%")
+  }));
+  drawTable();
+  document.getElementById("resultArea").style.display = "block";
+}
+
+function drawTable() {
+  const tbody = document.getElementById("itemsTable");
+  tbody.innerHTML = "";
+  parsedItems.forEach(item => {
+    const tr = document.createElement("tr");
+    if (!item.isBusiness) tr.className = "excluded";
+    tr.innerHTML = `
+      <td style="text-align: center;">
+        <label class="checkbox-custom"><input type="checkbox" ` + (item.isBusiness ? "checked" : "") + ` onchange="toggleBusiness(` + item.id + `, this.checked)"></label>
+      </td>
+      <td>
+        <input type="text" class="item-name-input" value="` + item.name + `" onchange="updateItemName(` + item.id + `, this.value)">
+      </td>
+      <td>
+        <select class="cat-select" onchange="updateItemCategory(` + item.id + `, this.value)">
+          <option value="仕入高" ` + (item.category === "仕入高" ? "selected" : "") + `>仕入高</option>
+          <option value="消耗品費" ` + (item.category === "消耗品費" ? "selected" : "") + `>消耗品費</option>
+          <option value="雑費" ` + (item.category === "雑費" ? "selected" : "") + `>雑費</option>
+          <option value="対象外" ` + (item.category === "対象外" ? "selected" : "") + `>対象外</option>
+        </select>
+      </td>
+      <td>
+        <select class="tax-select" onchange="updateItemTax(` + item.id + `, this.value)">
+          <option value="8%" ` + (item.taxRate === "8%" ? "selected" : "") + `>8%(軽減)</option>
+          <option value="10%" ` + (item.taxRate === "10%" ? "selected" : "") + `>10%(標準)</option>
+        </select>
+      </td>
+      <td>
+        <input type="number" class="price-input" value="` + item.price + `" onchange="updateItemPrice(` + item.id + `, this.value)">
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  recalculateTotal();
+}
+
+function toggleBusiness(id, isChecked) {
+  const item = parsedItems.find(i => i.id === id);
+  if (item) {
+    item.isBusiness = isChecked;
+    item.category = isChecked ? (item.category === "対象外" ? "仕入高" : item.category) : "対象外";
+    drawTable();
+  }
+}
+function updateItemCategory(id, newCat) {
+  const item = parsedItems.find(i => i.id === id);
+  if (item) {
+    item.category = newCat;
+    item.isBusiness = (newCat !== "対象外");
+    if (newCat === "消耗品費" || newCat === "雑費") item.taxRate = "10%";
+    drawTable();
+  }
+}
+function updateItemTax(id, newTax) {
+  const item = parsedItems.find(i => i.id === id);
+  if (item) { item.taxRate = newTax; recalculateTotal(); }
+}
+function updateItemName(id, val) { const item = parsedItems.find(i => i.id === id); if (item) item.name = val; }
+function updateItemPrice(id, val) { const item = parsedItems.find(i => i.id === id); if (item) { item.price = Number(val || 0); recalculateTotal(); } }
+
+function recalculateTotal() {
+  const bizItems = parsedItems.filter(i => i.isBusiness);
+  const total = bizItems.reduce((sum, i) => sum + i.price, 0);
+  const total8 = bizItems.filter(i => i.taxRate === "8%").reduce((sum, i) => sum + i.price, 0);
+  const total10 = bizItems.filter(i => i.taxRate === "10%").reduce((sum, i) => sum + i.price, 0);
+
+  document.getElementById("totalBox").innerText = "¥" + total.toLocaleString();
+  document.getElementById("total8").innerText = "¥" + total8.toLocaleString();
+  document.getElementById("total10").innerText = "¥" + total10.toLocaleString();
+}
+
+function copyForExcel() {
+  const date = document.getElementById("receiptDate").value;
+  const store = document.getElementById("receiptStore").value;
+  const biz = parsedItems.filter(i => i.isBusiness);
+  if (biz.length === 0) { alert("事業対象品目がありません。"); return; }
+  
+  let tsv = "";
+  biz.forEach(item => {
+    tsv += date + "\t" + store + "\t" + item.category + "\t" + item.taxRate + "\t" + item.name + "\t" + item.price + "\n";
+  });
+  navigator.clipboard.writeText(tsv).then(() => {
+    alert("📗 Excel用データ（税率対応）をコピーしました！\nExcelの貼り付けたいセル（A列）を選んで Ctrl+V (Cmd+V) で貼り付けてください。");
+  });
+}
+
+function copyAsPlainText() {
+  const date = document.getElementById("receiptDate").value;
+  const store = document.getElementById("receiptStore").value;
+  let text = "【日付】" + date + " (" + store + ")\n----------------------------\n";
+  let total = 0;
+  parsedItems.filter(i => i.isBusiness).forEach(item => {
+    text += "・" + item.name + ": ¥" + item.price.toLocaleString() + " (" + item.category + " / " + item.taxRate + ")\n";
+    total += item.price;
+  });
+  text += "----------------------------\n【事業合計】¥" + total.toLocaleString();
+  navigator.clipboard.writeText(text).then(() => { alert("📋 テキストをコピーしました！"); });
+}
+</script>
+</body>
+</html>
