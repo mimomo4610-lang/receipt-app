@@ -51,7 +51,7 @@
   <div class="card">
     <label>① Google Gemini APIキー（初回のみ）</label>
     <input type="password" id="apiKey" placeholder="AIzaSy... を貼り付け" oninput="saveKey(this.value)">
-    <div id="keyTip" style="font-size: 10px; color: #28a745; margin-top: 4px; display: none;">✓ キーを安全に保存しました</div>
+    <div id="keyTip" style="font-size: 10px; color: #28a745; margin-top: 4px; display: none;">✓ キーを保存しました</div>
   </div>
 
   <!-- 画像読み込み -->
@@ -99,7 +99,6 @@
 let imgBase64 = "";
 let itemsList = [];
 
-// 起動時に保存キー読み込み
 window.onload = function() {
   try {
     const saved = localStorage.getItem("app_gemini_key");
@@ -117,7 +116,6 @@ function saveKey(val) {
   } catch(e){}
 }
 
-// 画像圧縮・読み込み（iPhone完全対応）
 function onFileSelected(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -151,7 +149,6 @@ function onFileSelected(e) {
   reader.readAsDataURL(file);
 }
 
-// 解析処理
 async function startAnalysis() {
   const key = document.getElementById("apiKey").value.trim();
   const errorBox = document.getElementById("errorBox");
@@ -192,7 +189,8 @@ async function startAnalysis() {
     generationConfig: { response_mime_type: "application/json" }
   };
 
-  const models = ["gemini-2.5-flash", "gemini-1.5-flash"];
+  // 2026年現在の安定稼働モデル
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let resultJson = null;
   let lastErr = "";
 
@@ -221,7 +219,7 @@ async function startAnalysis() {
   if (resultJson) {
     showTable(resultJson);
   } else {
-    errorBox.innerText = "❌ 解析できませんでした。APIキーが正しいか、レシートが鮮明か確認してください。\n(" + lastErr + ")";
+    errorBox.innerText = "❌ 解析に失敗しました。\n" + lastErr;
     errorBox.style.display = "block";
   }
 }
@@ -284,7 +282,6 @@ function calcTotal() {
   document.getElementById("totalDisplay").innerText = `事業対象 合計: ¥${sum.toLocaleString()}`;
 }
 
-// クリップボード安全コピー
 function copyData(tsv, successMsg) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(tsv).then(() => alert(successMsg)).catch(() => fallbackPrompt(tsv));
@@ -310,7 +307,6 @@ function copyExcelData() {
 
   let tsv = "";
   valid.forEach(i => {
-    // 日付 / 店舗 / 勘定科目 / 税率 / 品名 / 金額
     tsv += `${date}\t${store}\t${i.category}\t${i.tax}\t${i.name}\t${i.price}\n`;
   });
   copyData(tsv, "📗 Excel用データをコピーしました！\nExcelテンプレートのA列を選択して貼り付けてください。");
